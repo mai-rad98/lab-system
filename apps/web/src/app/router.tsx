@@ -14,6 +14,10 @@ import { AuditLogPage } from '../pages/lab/AuditLogPage';
 import { DoctorsPage } from '../pages/lab/DoctorsPage';
 import { RequestDetailPage } from '../pages/lab/RequestDetailPage';
 import { RequestsPage } from '../pages/lab/RequestsPage';
+import { CapturePage } from '../pages/lab/CapturePage';
+import { PatientDetailPage } from '../pages/lab/PatientDetailPage';
+import { PatientsPage } from '../pages/lab/PatientsPage';
+import { SamplesPage } from '../pages/lab/SamplesPage';
 import { DoctorProfilePage } from '../pages/doctor/DoctorProfilePage';
 import { DoctorRequestDetailPage } from '../pages/doctor/DoctorRequestDetailPage';
 import { DoctorRequestsPage } from '../pages/doctor/DoctorRequestsPage';
@@ -28,6 +32,8 @@ const BUILT: Record<string, ReactNode> = {
   '/lab/settings': <SettingsPage />,
   '/lab/requests': <RequestsPage />,
   '/lab/doctors': <DoctorsPage />,
+  '/lab/patients': <PatientsPage />,
+  '/lab/samples': <SamplesPage />,
   '/doctor': <DoctorRequestsPage />,
   '/doctor/requests/new': <NewRequestPage />,
   '/doctor/profile': <DoctorProfilePage />,
@@ -38,6 +44,8 @@ const EXTRA_CHILDREN: Partial<Record<Role, RouteObject[]>> = {
   LAB_ADMIN: [
     { path: 'settings/:tab', element: <SettingsPage /> },
     { path: 'requests/:id', element: <RequestDetailPage /> },
+    { path: 'requests/:id/capture', element: <CapturePage /> },
+    { path: 'patients/:id', element: <PatientDetailPage /> },
   ],
   DOCTOR: [{ path: 'requests/:id', element: <DoctorRequestDetailPage /> }],
 };

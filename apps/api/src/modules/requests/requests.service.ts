@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import {
   todayInBotswana,
+  type BillingInput,
   type ElectronicRequestInput,
   type ScannedRequestInput,
 } from '@lab/shared';
@@ -48,6 +49,55 @@ async function announce(request: TestRequestDoc, doctor: DoctorDoc, labName: str
   });
 }
 
+export interface OrderInput {
+  testIds: string[];
+  icd10Codes: string[];
+  billing: BillingInput;
+}
+
+/**
+ * Checks an order against the current lab's catalogue, medical aid rules and the ICD-10 list, and
+ * returns the snapshots stored on the request. Must run inside the lab's context.
+ */
+export async function resolveOrder(input: OrderInput) {
+  const icd = await Icd10CodeModel.find({ code: { $in: input.icd10Codes } }).lean();
+  const unknownIcd = input.icd10Codes.filter((c) => !icd.some((i) => i.code === c));
+  if (unknownIcd.length)
+    throw fieldError('icd10Codes', `Unknown ICD-10 code(s): ${unknownIcd.join(', ')}`);
+
+  const tests = await TestModel.find({ _id: { $in: input.testIds }, active: true }).lean();
+  if (tests.length !== new Set(input.testIds).size)
+    throw fieldError('testIds', 'Some tests are not available at this lab');
+
+  let billing: Record<string, unknown> = { type: 'cash' };
+  if (input.billing.type === 'medical_aid') {
+    const aid = await MedicalAidModel.findOne({
+      _id: input.billing.medicalAidId,
+      active: true,
+    }).lean();
+    if (!aid) throw fieldError('billing.medicalAidId', 'This lab does not accept that medical aid');
+    if (aid.requiresMemberNo && !input.billing.memberNo)
+      throw fieldError('billing.memberNo', `${aid.code} requires the membership number`);
+    if (aid.requiresIcd10 && !input.icd10Codes.length)
+      throw fieldError('icd10Codes', `${aid.code} requires at least one ICD-10 code`);
+    billing = { ...input.billing, medicalAidCode: aid.code, medicalAidName: aid.name };
+  }
+
+  return {
+    billing,
+    tests: tests.map((t) => ({
+      testId: t._id,
+      code: t.code,
+      name: t.name,
+      departmentId: t.departmentId,
+    })),
+    icd10Codes: input.icd10Codes.map((code) => ({
+      code,
+      description: icd.find((i) => i.code === code)!.description,
+    })),
+  };
+}
+
 /** Electronic request: validated against the lab's own catalogue, medical aid rules and ICD-10 list. */
 export async function createElectronicRequest(
   doctor: DoctorDoc,
@@ -56,31 +106,8 @@ export async function createElectronicRequest(
 ) {
   const lab = await assertCanOrderFrom(doctor, input.labId);
 
-  const icd = await Icd10CodeModel.find({ code: { $in: input.icd10Codes } }).lean();
-  const unknownIcd = input.icd10Codes.filter((c) => !icd.some((i) => i.code === c));
-  if (unknownIcd.length)
-    throw fieldError('icd10Codes', `Unknown ICD-10 code(s): ${unknownIcd.join(', ')}`);
-
   return runAsLab(input.labId, async () => {
-    const tests = await TestModel.find({ _id: { $in: input.testIds }, active: true }).lean();
-    if (tests.length !== new Set(input.testIds).size)
-      throw fieldError('testIds', 'Some tests are not available at this lab');
-
-    let billing: Record<string, unknown> = { type: 'cash' };
-    if (input.billing.type === 'medical_aid') {
-      const aid = await MedicalAidModel.findOne({
-        _id: input.billing.medicalAidId,
-        active: true,
-      }).lean();
-      if (!aid)
-        throw fieldError('billing.medicalAidId', 'This lab does not accept that medical aid');
-      if (aid.requiresMemberNo && !input.billing.memberNo)
-        throw fieldError('billing.memberNo', `${aid.code} requires the membership number`);
-      if (aid.requiresIcd10 && !input.icd10Codes.length)
-        throw fieldError('icd10Codes', `${aid.code} requires at least one ICD-10 code`);
-      billing = { ...input.billing, medicalAidCode: aid.code, medicalAidName: aid.name };
-    }
-
+    const order = await resolveOrder(input);
     const requestDate = todayInBotswana();
     const request = await TestRequestModel.create({
       requestNo: await nextRequestNo(input.labId, lab.code, requestDate),
@@ -90,17 +117,7 @@ export async function createElectronicRequest(
       urgency: input.urgency,
       requestDate,
       patient: input.patient,
-      billing,
-      tests: tests.map((t) => ({
-        testId: t._id,
-        code: t.code,
-        name: t.name,
-        departmentId: t.departmentId,
-      })),
-      icd10Codes: input.icd10Codes.map((code) => ({
-        code,
-        description: icd.find((i) => i.code === code)!.description,
-      })),
+      ...order,
       clinicalNotes: input.clinicalNotes,
       submittedBy: userId,
       statusHistory: [{ status: 'SUBMITTED', by: userId }],

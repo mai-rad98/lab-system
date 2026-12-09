@@ -24,6 +24,8 @@ import { doctorsRouter } from './modules/doctors/doctors.routes';
 import { filesRouter } from './modules/files/files.routes';
 import { notificationsRouter } from './modules/notifications/notifications.routes';
 import { requestsRouter } from './modules/requests/requests.routes';
+import { patientsRouter } from './modules/patients/patients.routes';
+import { samplesRouter } from './modules/samples/samples.routes';
 
 export function createApp() {
   const app = express();
@@ -51,6 +53,8 @@ export function createApp() {
   app.use('/api/doctors', doctorsRouter);
   app.use('/api/doctor', doctorPortalRouter);
   app.use('/api/requests', requestsRouter);
+  app.use('/api/patients', patientsRouter);
+  app.use('/api/samples', samplesRouter);
   app.use('/api/files', filesRouter);
   app.use('/api/notifications', notificationsRouter);
 

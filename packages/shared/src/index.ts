@@ -8,3 +8,4 @@ export * from './schemas/auth';
 export * from './schemas/labs';
 export * from './schemas/labSetup';
 export * from './schemas/doctors';
+export * from './schemas/intake';

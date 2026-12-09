@@ -15,13 +15,12 @@ import { validateBody } from '../../middleware/validate';
 import { runAsLab, runAsSystem } from '../../lib/context';
 import { badRequest, notFound } from '../../lib/errors';
 import { audit } from '../audit/audit.service';
-import { DepartmentModel } from '../departments/department.model';
 import { FileModel } from '../files/file.model';
 import { LabModel } from '../labs/lab.model';
-import { MedicalAidModel } from '../medicalAids/medicalAid.models';
 import { TestRequestModel } from '../requests/request.model';
+import { SampleModel } from '../samples/sample.model';
+import { labCatalogue } from '../requests/catalogue';
 import { createElectronicRequest, createScannedRequest } from '../requests/requests.service';
-import { TestModel } from '../tests/test.model';
 import { UserModel } from '../users/user.model';
 import { assertCanOrderFrom, doctorForUser } from './doctors.service';
 
@@ -77,20 +76,7 @@ doctorPortalRouter.put('/me', validateBody(updateDoctorSchema), async (req, res)
 doctorPortalRouter.get('/labs/:labId/catalogue', async (req, res) => {
   const labId = objectId.parse(req.params.labId);
   await assertCanOrderFrom(await doctorForUser(req.user!.id), labId);
-  const [departments, tests, medicalAids] = await runAsLab(labId, () =>
-    Promise.all([
-      DepartmentModel.find({ active: true }).sort({ priority: 1 }).select('name code').lean(),
-      TestModel.find({ active: true })
-        .sort({ name: 1 })
-        .select('name code departmentId sampleType container turnaroundHours description')
-        .lean(),
-      MedicalAidModel.find({ active: true })
-        .sort({ code: 1 })
-        .select('code name requiresMemberNo requiresIcd10')
-        .lean(),
-    ]),
-  );
-  res.json({ departments, tests, medicalAids });
+  res.json(await runAsLab(labId, labCatalogue));
 });
 
 doctorPortalRouter.post('/requests', validateBody(electronicRequestSchema), async (req, res) => {
@@ -162,12 +148,18 @@ doctorPortalRouter.get('/requests/:id', async (req, res) => {
     TestRequestModel.findOne({ _id: objectId.parse(req.params.id), doctorId: doctor._id }).lean(),
   );
   if (!request) throw notFound('Request not found');
-  const [labs, file] = await Promise.all([
+  const [labs, file, samples] = await Promise.all([
     labsFor([request.labId]),
     request.scannedFileId
       ? FileModel.findById(request.scannedFileId).select('originalName mimeType size').lean()
       : null,
+    runAsLab(String(request.labId), () =>
+      SampleModel.find({ requestId: request._id })
+        .sort({ collectedAt: 1 })
+        .select('sampleId name sampleType volume volumeUnit status collectedAt tests reception')
+        .lean(),
+    ),
   ]);
   const lab = labs.get(String(request.labId));
-  res.json({ request: { ...request, labName: lab?.name, labPhone: lab?.phone }, file });
+  res.json({ request: { ...request, labName: lab?.name, labPhone: lab?.phone }, file, samples });
 });

@@ -38,8 +38,8 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   LAB_ADMIN: [
     { label: 'Dashboard', path: '/lab', icon: IconDashboard, phase: 8 },
     { label: 'Requests', path: '/lab/requests', icon: IconClipboardList },
-    { label: 'Patients', path: '/lab/patients', icon: IconUsers, phase: 4 },
-    { label: 'Samples', path: '/lab/samples', icon: IconTestPipe, phase: 4 },
+    { label: 'Patients', path: '/lab/patients', icon: IconUsers },
+    { label: 'Samples', path: '/lab/samples', icon: IconTestPipe },
     { label: 'Invoices & claims', path: '/lab/invoices', icon: IconFileInvoice, phase: 7 },
     { label: 'Doctors', path: '/lab/doctors', icon: IconStethoscope },
     { label: 'Settings', path: '/lab/settings', icon: IconSettings },

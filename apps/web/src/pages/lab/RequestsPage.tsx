@@ -27,7 +27,7 @@ const LIMIT = 25;
 
 export function RequestsPage() {
   const navigate = useNavigate();
-  const [status, setStatus] = useState('OPEN');
+  const [status, setStatus] = useState('TO_CAPTURE');
   const [source, setSource] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [debounced] = useDebouncedValue(q, 300);
@@ -39,7 +39,8 @@ export function RequestsPage() {
 
   const { data, error, isLoading } = useQuery({
     queryKey: ['requests', status, source, debounced, page],
-    queryFn: () => api<Paged<RequestRow> & { openCount: number }>(`/requests?${params}`),
+    queryFn: () =>
+      api<Paged<RequestRow> & { counts: Record<string, number> }>(`/requests?${params}`),
     placeholderData: keepPreviousData,
   });
 
@@ -48,7 +49,7 @@ export function RequestsPage() {
       <div>
         <Title order={2}>Requests</Title>
         <Text c="dimmed" size="sm">
-          Test requests sent by doctors. Capture and sample collection arrive in the next phase.
+          Work queues: capture new requests, collect samples, then check them in at reception.
         </Text>
       </div>
       <Group justify="space-between">
@@ -60,7 +61,9 @@ export function RequestsPage() {
               setPage(1);
             }}
             data={[
-              { value: 'OPEN', label: `New (${data?.openCount ?? 0})` },
+              { value: 'TO_CAPTURE', label: `To capture (${data?.counts.TO_CAPTURE ?? 0})` },
+              { value: 'TO_COLLECT', label: `To collect (${data?.counts.TO_COLLECT ?? 0})` },
+              { value: 'TO_RECEIVE', label: `At reception (${data?.counts.TO_RECEIVE ?? 0})` },
               { value: 'ALL', label: 'All' },
             ]}
           />
@@ -116,9 +119,11 @@ export function RequestsPage() {
                 <Table.Tr>
                   <Table.Td colSpan={6}>
                     <Text c="dimmed">
-                      {status === 'OPEN'
+                      {status === 'TO_CAPTURE'
                         ? 'No new requests. You will be notified when one arrives.'
-                        : 'No requests found.'}
+                        : status === 'ALL'
+                          ? 'No requests found.'
+                          : 'Nothing waiting here.'}
                     </Text>
                   </Table.Td>
                 </Table.Tr>
