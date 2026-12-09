@@ -11,6 +11,13 @@ import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
 import { AuditLogPage } from '../pages/lab/AuditLogPage';
+import { DoctorsPage } from '../pages/lab/DoctorsPage';
+import { RequestDetailPage } from '../pages/lab/RequestDetailPage';
+import { RequestsPage } from '../pages/lab/RequestsPage';
+import { DoctorProfilePage } from '../pages/doctor/DoctorProfilePage';
+import { DoctorRequestDetailPage } from '../pages/doctor/DoctorRequestDetailPage';
+import { DoctorRequestsPage } from '../pages/doctor/DoctorRequestsPage';
+import { NewRequestPage } from '../pages/doctor/NewRequestPage';
 import { SettingsPage } from '../pages/lab/settings/SettingsPage';
 import { NAV_BY_ROLE } from './navigation';
 
@@ -19,11 +26,20 @@ const BUILT: Record<string, ReactNode> = {
   '/admin/labs': <LabsPage />,
   '/lab/audit': <AuditLogPage />,
   '/lab/settings': <SettingsPage />,
+  '/lab/requests': <RequestsPage />,
+  '/lab/doctors': <DoctorsPage />,
+  '/doctor': <DoctorRequestsPage />,
+  '/doctor/requests/new': <NewRequestPage />,
+  '/doctor/profile': <DoctorProfilePage />,
 };
 
 /** Extra child routes not in the navigation (e.g. tabs). */
 const EXTRA_CHILDREN: Partial<Record<Role, RouteObject[]>> = {
-  LAB_ADMIN: [{ path: 'settings/:tab', element: <SettingsPage /> }],
+  LAB_ADMIN: [
+    { path: 'settings/:tab', element: <SettingsPage /> },
+    { path: 'requests/:id', element: <RequestDetailPage /> },
+  ],
+  DOCTOR: [{ path: 'requests/:id', element: <DoctorRequestDetailPage /> }],
 };
 
 function roleSection(role: Role, base: string): RouteObject {

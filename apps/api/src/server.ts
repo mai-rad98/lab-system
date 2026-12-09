@@ -1,13 +1,15 @@
+import http from 'node:http';
 import { env } from './config/env';
 import { connectDb, disconnectDb } from './db/connect';
 import { logger } from './lib/logger';
+import { attachRealtime } from './lib/realtime';
 import { createApp } from './app';
 
 async function main() {
   await connectDb(env.MONGODB_URI);
-  const server = createApp().listen(env.PORT, () =>
-    logger.info(`API listening on http://localhost:${env.PORT}`),
-  );
+  const server = http.createServer(createApp());
+  attachRealtime(server);
+  server.listen(env.PORT, () => logger.info(`API listening on http://localhost:${env.PORT}`));
 
   const shutdown = (signal: string) => {
     logger.info({ signal }, 'shutting down');

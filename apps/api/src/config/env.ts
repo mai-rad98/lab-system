@@ -13,6 +13,10 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().default('Lab System <no-reply@labsystem.local>'),
+  UPLOADS_DIR: z.string().default('./uploads'),
+  FILE_ENCRYPTION_KEY: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/i, 'FILE_ENCRYPTION_KEY must be 64 hex characters (32 bytes)'),
   SEED_SUPERADMIN_EMAIL: z.string().optional(),
   SEED_SUPERADMIN_PASSWORD: z.string().optional(),
 });

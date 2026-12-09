@@ -19,6 +19,11 @@ import {
 } from './modules/rotations/rotations.routes';
 import { staffRouter } from './modules/staff/staff.routes';
 import { testsRouter } from './modules/tests/tests.routes';
+import { doctorPortalRouter } from './modules/doctors/doctorPortal.routes';
+import { doctorsRouter } from './modules/doctors/doctors.routes';
+import { filesRouter } from './modules/files/files.routes';
+import { notificationsRouter } from './modules/notifications/notifications.routes';
+import { requestsRouter } from './modules/requests/requests.routes';
 
 export function createApp() {
   const app = express();
@@ -43,6 +48,11 @@ export function createApp() {
   app.use('/api/rotations', rotationsRouter);
   app.use('/api/assignments', assignmentsRouter);
   app.use('/api/roster', rosterRouter);
+  app.use('/api/doctors', doctorsRouter);
+  app.use('/api/doctor', doctorPortalRouter);
+  app.use('/api/requests', requestsRouter);
+  app.use('/api/files', filesRouter);
+  app.use('/api/notifications', notificationsRouter);
 
   app.use('/api', notFoundHandler);
   app.use(errorHandler);

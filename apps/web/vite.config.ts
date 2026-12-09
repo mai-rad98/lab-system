@@ -6,6 +6,9 @@ export default defineConfig({
   server: {
     port: 5173,
     // Same-origin API calls so the httpOnly refresh cookie just works in development.
-    proxy: { '/api': 'http://localhost:4000' },
+    proxy: {
+      '/api': 'http://localhost:4000',
+      '/socket.io': { target: 'http://localhost:4000', ws: true },
+    },
   },
 });

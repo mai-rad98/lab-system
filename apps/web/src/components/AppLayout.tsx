@@ -13,6 +13,7 @@ import { IconChevronDown, IconLogout, IconTestPipe2 } from '@tabler/icons-react'
 import { NavLink as RouterLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../app/auth';
 import { NAV_BY_ROLE } from '../app/navigation';
+import { NotificationBell } from './NotificationBell';
 
 const ROLE_LABEL = {
   SUPER_ADMIN: 'Platform admin',
@@ -60,39 +61,42 @@ export function AppLayout() {
               </Text>
             )}
           </Group>
-          <Menu position="bottom-end" withinPortal>
-            <Menu.Target>
-              <UnstyledButton aria-label="Account menu">
-                <Group gap={8}>
-                  <Avatar size="sm" color="teal" radius="xl">
-                    {initials}
-                  </Avatar>
-                  <div style={{ lineHeight: 1.1 }}>
-                    <Text size="sm" fw={500}>
-                      {user.name}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {ROLE_LABEL[user.role]}
-                      {user.canVerify ? ' · verifier' : ''}
-                    </Text>
-                  </div>
-                  <IconChevronDown size={14} />
-                </Group>
-              </UnstyledButton>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Label>{user.email}</Menu.Label>
-              <Menu.Item
-                leftSection={<IconLogout size={16} />}
-                onClick={async () => {
-                  await logout();
-                  navigate('/login');
-                }}
-              >
-                Log out
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
+          <Group gap="xs">
+            <NotificationBell />
+            <Menu position="bottom-end" withinPortal>
+              <Menu.Target>
+                <UnstyledButton aria-label="Account menu">
+                  <Group gap={8}>
+                    <Avatar size="sm" color="teal" radius="xl">
+                      {initials}
+                    </Avatar>
+                    <div style={{ lineHeight: 1.1 }}>
+                      <Text size="sm" fw={500}>
+                        {user.name}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {ROLE_LABEL[user.role]}
+                        {user.canVerify ? ' · verifier' : ''}
+                      </Text>
+                    </div>
+                    <IconChevronDown size={14} />
+                  </Group>
+                </UnstyledButton>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Label>{user.email}</Menu.Label>
+                <Menu.Item
+                  leftSection={<IconLogout size={16} />}
+                  onClick={async () => {
+                    await logout();
+                    navigate('/login');
+                  }}
+                >
+                  Log out
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          </Group>
         </Group>
       </AppShell.Header>
 

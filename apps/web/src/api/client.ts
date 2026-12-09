@@ -19,6 +19,9 @@ export const tokenStore = {
   set(token: string | null) {
     accessToken = token;
   },
+  get() {
+    return accessToken;
+  },
   onSessionLost(fn: () => void) {
     onSessionLost = fn;
   },
@@ -74,6 +77,19 @@ export async function api<T>(
     else onSessionLost?.();
   }
   return parse<T>(res);
+}
+
+/** Fetches a protected file (e.g. a scanned form) as a Blob, refreshing the session if needed. */
+export async function apiBlob(path: string): Promise<Blob> {
+  const doFetch = () =>
+    fetch(`/api${path}`, {
+      credentials: 'include',
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    });
+  let res = await doFetch();
+  if (res.status === 401 && (await refreshSession())) res = await doFetch();
+  if (!res.ok) await parse(res);
+  return res.blob();
 }
 
 export interface Paged<T> {
