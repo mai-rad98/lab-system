@@ -102,10 +102,12 @@ export function AppLayout() {
             key={item.path}
             component={RouterLink}
             to={item.path}
-            end
             label={item.label}
             leftSection={<item.icon size={18} stroke={1.6} />}
-            active={location.pathname === item.path}
+            active={
+              location.pathname === item.path ||
+              (item.path.split('/').length > 2 && location.pathname.startsWith(`${item.path}/`))
+            }
             onClick={close}
             variant="light"
             color="teal"

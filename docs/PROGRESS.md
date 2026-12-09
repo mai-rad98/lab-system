@@ -22,14 +22,18 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 
 Also done in this phase: super-admin “Labs” page (create a lab and invite its first admin), basic lab audit log page, ICD-10/tariff search endpoints, account lockout after 5 failed logins, refresh-token reuse detection.
 
-## Phase 2 – Lab setup
+## Phase 2 – Lab setup ✅ (2026-12-09, branch `feat/phase-2-lab-setup`)
 
-- [ ] Lab profile, banking, practice numbers
-- [ ] Departments + drag-to-reorder priority
-- [ ] Test catalogue (tariff links, sample type, result fields, reference ranges)
-- [ ] Medical aids: claims email, co-pay rule, CSV price import + editor
-- [ ] Staff management (scientists, canVerify)
-- [ ] Department assignments + rotation generator (weekly/monthly/quarterly) + calendar
+- [x] Lab profile, banking, practice numbers (+ billing/workflow settings)
+- [x] Departments + drag-to-reorder priority
+- [x] Test catalogue (tariff links, sample type, result fields, reference ranges)
+- [x] Medical aids: claims email, co-pay rule, CSV price import + editor
+- [x] Staff management (scientists, canVerify)
+- [x] Department assignments + rotation generator (weekly/monthly/quarterly) + calendar
+
+Design note: rosters are **calculated from the rotation rules when needed** (no stored rows, no background job). Manual assignments override rotations and can be permanent for labs without rotations. `scientistsOnDuty(labId, departmentId, date)` in `rotations.service.ts` is what Phase 5 will use to notify the right scientists.
+
+Seed now adds a demo catalogue: 4 departments, 11 tests (incl. the 5 pus swab tests from the sample invoice) and a monthly rotation.
 
 ## Phase 3 – Doctors & requests
 

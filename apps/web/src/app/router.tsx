@@ -1,5 +1,6 @@
 import { Button, Center, Stack, Text, Title } from '@mantine/core';
 import type { Role } from '@lab/shared';
+import type { ReactNode } from 'react';
 import { createBrowserRouter, Link, type RouteObject } from 'react-router';
 import { AppLayout } from '../components/AppLayout';
 import { ComingSoon } from '../components/ComingSoon';
@@ -10,12 +11,19 @@ import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
 import { AuditLogPage } from '../pages/lab/AuditLogPage';
+import { SettingsPage } from '../pages/lab/settings/SettingsPage';
 import { NAV_BY_ROLE } from './navigation';
 
 /** Pages that exist today; every other nav item renders a "coming in phase N" placeholder. */
-const BUILT: Record<string, React.ReactNode> = {
+const BUILT: Record<string, ReactNode> = {
   '/admin/labs': <LabsPage />,
   '/lab/audit': <AuditLogPage />,
+  '/lab/settings': <SettingsPage />,
+};
+
+/** Extra child routes not in the navigation (e.g. tabs). */
+const EXTRA_CHILDREN: Partial<Record<Role, RouteObject[]>> = {
+  LAB_ADMIN: [{ path: 'settings/:tab', element: <SettingsPage /> }],
 };
 
 function roleSection(role: Role, base: string): RouteObject {
@@ -26,11 +34,14 @@ function roleSection(role: Role, base: string): RouteObject {
         <AppLayout />
       </RequireRole>
     ),
-    children: NAV_BY_ROLE[role].map((item) => ({
-      path: item.path === base ? undefined : item.path.slice(base.length + 1),
-      index: item.path === base,
-      element: BUILT[item.path] ?? <ComingSoon title={item.label} phase={item.phase} />,
-    })) as RouteObject[],
+    children: [
+      ...(NAV_BY_ROLE[role].map((item) => ({
+        path: item.path === base ? undefined : item.path.slice(base.length + 1),
+        index: item.path === base,
+        element: BUILT[item.path] ?? <ComingSoon title={item.label} phase={item.phase} />,
+      })) as RouteObject[]),
+      ...(EXTRA_CHILDREN[role] ?? []),
+    ],
   };
 }
 
