@@ -1,0 +1,79 @@
+# Build Progress
+
+Tick items (`- [x]`) as they are finished. Each phase should end working and demo-able.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
+
+## Phase 0 – Docs
+
+- [x] Architecture diagrams (ARCHITECTURE.md)
+- [x] Progress checklist (this file)
+
+## Phase 1 – Foundation ✅ (2026-12-09)
+
+- [x] Monorepo (npm workspaces: apps/api, apps/web, packages/shared), TS, ESLint/Prettier
+- [x] Docker Compose: MongoDB + Mailpit _(file written; not run yet because Docker wasn't running)_
+- [x] API skeleton: config, db, error handling, logging, Zod validate middleware
+- [x] Auth: login, refresh, logout, invite + set password, password reset
+- [x] RBAC middleware (SUPER_ADMIN, LAB_ADMIN, SCIENTIST[canVerify], DOCTOR)
+- [x] Tenant plugin (labId enforced) + isolation tests
+- [x] Audit log
+- [x] seed-reference: ICD-10 (5,567), tariffs (713 + 1 blank row skipped), insurance prices (2,539) → demo lab
+- [x] Web shell: router, auth context, a layout per role
+
+Also done in this phase: super-admin “Labs” page (create a lab and invite its first admin), basic lab audit log page, ICD-10/tariff search endpoints, account lockout after 5 failed logins, refresh-token reuse detection.
+
+## Phase 2 – Lab setup
+
+- [ ] Lab profile, banking, practice numbers
+- [ ] Departments + drag-to-reorder priority
+- [ ] Test catalogue (tariff links, sample type, result fields, reference ranges)
+- [ ] Medical aids: claims email, co-pay rule, CSV price import + editor
+- [ ] Staff management (scientists, canVerify)
+- [ ] Department assignments + rotation generator (weekly/monthly/quarterly) + calendar
+
+## Phase 3 – Doctors & requests
+
+- [ ] Admin registers doctor (or links an existing one) + invite email
+- [ ] Doctor portal shell
+- [ ] Electronic request form (lab, patient, medical aid, tests, ICD-10 picker, notes)
+- [ ] Scanned PDF/image upload
+- [ ] Notifications: in-app (Socket.IO) + email to lab admins
+
+## Phase 4 – Intake
+
+- [ ] Request inbox
+- [ ] Split-screen capture for scanned requests
+- [ ] Patient match/create (Omang, phone validation)
+- [ ] Test history panel + repeat warning
+- [ ] Sample collection, unique sample IDs, barcode labels
+- [ ] Reception: label + quality checks, accept/reject, rejection notice to doctor
+
+## Phase 5 – Processing
+
+- [ ] DepartmentTask routing by lab priority
+- [ ] Notify scientists currently on rotation in that department
+- [ ] Scientist worklist
+- [ ] Result entry + automatic H/L/critical flags
+- [ ] Verification (second person), send back, amend with versions
+- [ ] Critical value alerts
+
+## Phase 6 – Reports
+
+- [ ] Report PDF template
+- [ ] Release + delivery to doctor dashboard + email
+- [ ] Doctor result viewer / download
+
+## Phase 7 – Billing
+
+- [ ] Pricing engine (medical aid price → cash fallback, co-pay)
+- [ ] Invoice check: sample invoice totals 595.50 / 59.55 / 535.95
+- [ ] Invoice PDF matching sample layout
+- [ ] Automatic generation at the step set in lab settings + email to medical aid claims address
+- [ ] Claim status tracking + CSV export
+
+## Phase 8 – Analytics & polish
+
+- [ ] Doctor analytics (volume, top tests, turnaround, abnormal rate, by lab/medical aid)
+- [ ] Lab dashboard
+- [ ] Audit log viewer (basic list done in Phase 1; filters and change details still to do)
+- [ ] Playwright end-to-end: full request → report → invoice
