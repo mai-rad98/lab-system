@@ -35,13 +35,15 @@ Design note: rosters are **calculated from the rotation rules when needed** (no 
 
 Seed now adds a demo catalogue: 4 departments, 11 tests (incl. the 5 pus swab tests from the sample invoice) and a monthly rotation.
 
-## Phase 3 – Doctors & requests
+## Phase 3 – Doctors & requests ✅ (2026-12-09, branch `feat/phase-2-lab-setup`)
 
-- [ ] Admin registers doctor (or links an existing one) + invite email
-- [ ] Doctor portal shell
-- [ ] Electronic request form (lab, patient, medical aid, tests, ICD-10 picker, notes)
-- [ ] Scanned PDF/image upload
-- [ ] Notifications: in-app (Socket.IO) + email to lab admins
+- [x] Admin registers doctor (or links an existing one) + invite email
+- [x] Doctor portal shell (My requests, New request, request detail, Profile)
+- [x] Electronic request form (lab, patient, medical aid, tests, ICD-10 picker, notes)
+- [x] Scanned PDF/image upload (encrypted at rest, AES-256-GCM)
+- [x] Notifications: in-app (Socket.IO) + email to lab admins
+
+> Notes: a doctor is one platform-wide record linked to many labs. Registering an existing email links the doctor to the lab; a phone number already used with a different email is refused, and the error masks that email. Request numbers are `<LAB>-RYYMMDD-NNN`, taken from an atomic counter. The lab request inbox (list + detail) is read-only for now; capture comes in Phase 4.
 
 ## Phase 4 – Intake
 

@@ -47,3 +47,38 @@ export function resetEmail(opts: { name: string; token: string }) {
     text: `Reset your password: ${link}`,
   };
 }
+
+export function newRequestEmail(opts: {
+  labName: string;
+  requestNo: string;
+  doctorName: string;
+  source: 'electronic' | 'scanned';
+  urgent: boolean;
+  link: string;
+}) {
+  const href = `${env.APP_URL}${opts.link}`;
+  const kind = opts.source === 'scanned' ? 'a scanned request form' : 'an electronic request';
+  return {
+    subject: `${opts.urgent ? 'URGENT: ' : ''}New test request ${opts.requestNo} from ${opts.doctorName}`,
+    html: layout(
+      `New test request ${opts.requestNo}`,
+      `<p>${escape(opts.doctorName)} sent ${kind} to ${escape(opts.labName)}.</p>
+${opts.urgent ? '<p style="color:#b91c1c"><strong>Marked urgent.</strong></p>' : ''}
+<p>${opts.source === 'scanned' ? 'The form needs to be captured before the sample can be collected.' : 'Review the request and continue to patient capture.'}</p>
+${button(href, 'Open request')}`,
+    ),
+    text: `${opts.doctorName} sent ${kind} (${opts.requestNo}) to ${opts.labName}. Open: ${href}`,
+  };
+}
+
+export function doctorLinkedEmail(opts: { name: string; labName: string }) {
+  const href = `${env.APP_URL}/doctor`;
+  return {
+    subject: `${opts.labName} has added you on Lab System`,
+    html: layout(
+      'New laboratory linked',
+      `<p>Hello ${escape(opts.name)},</p><p>${escape(opts.labName)} has added you as a referring doctor. You can now send them test requests from your existing Lab System account.</p>${button(href, 'Open Lab System')}`,
+    ),
+    text: `${opts.labName} added you as a referring doctor. Open ${href}`,
+  };
+}
