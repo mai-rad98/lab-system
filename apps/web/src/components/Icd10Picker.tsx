@@ -15,15 +15,20 @@ export function Icd10Picker({
   onChange,
   error,
   required,
+  initialLabels,
 }: {
   value: string[];
   onChange: (v: string[]) => void;
   error?: string;
   required?: boolean;
+  /** Descriptions for codes already chosen (e.g. when editing a request). */
+  initialLabels?: Icd[];
 }) {
   const [search, setSearch] = useState('');
   const [debounced] = useDebouncedValue(search, 250);
-  const [known, setKnown] = useState<Map<string, string>>(new Map());
+  const [known, setKnown] = useState<Map<string, string>>(
+    () => new Map((initialLabels ?? []).map((i) => [i.code, i.description])),
+  );
   const { data } = useQuery({
     queryKey: ['icd10', debounced],
     queryFn: () =>

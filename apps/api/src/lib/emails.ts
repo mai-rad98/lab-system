@@ -82,3 +82,47 @@ export function doctorLinkedEmail(opts: { name: string; labName: string }) {
     text: `${opts.labName} added you as a referring doctor. Open ${href}`,
   };
 }
+
+export function samplesRejectedEmail(opts: {
+  labName: string;
+  requestNo: string;
+  patientName: string;
+  rejected: { sampleId: string; name: string; reason: string }[];
+  link: string;
+}) {
+  const href = `${env.APP_URL}${opts.link}`;
+  const rows = opts.rejected
+    .map(
+      (s) =>
+        `<li><strong>${escape(s.name)}</strong> (${escape(s.sampleId)}): ${escape(s.reason)}</li>`,
+    )
+    .join('');
+  return {
+    subject: `Sample rejected for ${opts.requestNo}: recollection needed`,
+    html: layout(
+      `Sample rejected: ${opts.requestNo}`,
+      `<p>${escape(opts.labName)} could not accept the following sample(s) for ${escape(opts.patientName)}:</p>
+<ul>${rows}</ul>
+<p>Please arrange for the patient to give a new sample. The lab will contact the patient if they collect samples themselves.</p>
+${button(href, 'View request')}`,
+    ),
+    text: `${opts.labName} rejected sample(s) for ${opts.requestNo} (${opts.patientName}): ${opts.rejected.map((s) => `${s.name} ${s.sampleId}: ${s.reason}`).join('; ')}. ${href}`,
+  };
+}
+
+export function requestCancelledEmail(opts: {
+  labName: string;
+  requestNo: string;
+  reason: string;
+  link: string;
+}) {
+  const href = `${env.APP_URL}${opts.link}`;
+  return {
+    subject: `Request ${opts.requestNo} was cancelled`,
+    html: layout(
+      `Request ${opts.requestNo} cancelled`,
+      `<p>${escape(opts.labName)} cancelled this request.</p><p><strong>Reason:</strong> ${escape(opts.reason)}</p>${button(href, 'View request')}`,
+    ),
+    text: `${opts.labName} cancelled request ${opts.requestNo}. Reason: ${opts.reason}. ${href}`,
+  };
+}

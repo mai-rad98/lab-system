@@ -45,14 +45,16 @@ Seed now adds a demo catalogue: 4 departments, 11 tests (incl. the 5 pus swab te
 
 > Notes: a doctor is one platform-wide record linked to many labs. Registering an existing email links the doctor to the lab; a phone number already used with a different email is refused, and the error masks that email. Request numbers are `<LAB>-RYYMMDD-NNN`, taken from an atomic counter. The lab request inbox (list + detail) is read-only for now; capture comes in Phase 4.
 
-## Phase 4 – Intake
+## Phase 4 – Intake ✅ (2026-12-09, branch `feat/phase-2-lab-setup`)
 
-- [ ] Request inbox
-- [ ] Split-screen capture for scanned requests
-- [ ] Patient match/create (Omang, phone validation)
-- [ ] Test history panel + repeat warning
-- [ ] Sample collection, unique sample IDs, barcode labels
-- [ ] Reception: label + quality checks, accept/reject, rejection notice to doctor
+- [x] Request inbox (work queues: to capture / to collect / at reception, with counts)
+- [x] Split-screen capture for scanned requests (electronic requests: review + confirm)
+- [x] Patient match/create (Omang, phone validation)
+- [x] Test history panel + repeat warning
+- [x] Sample collection, unique sample IDs, barcode labels
+- [x] Reception: label + quality checks, accept/reject, rejection notice to doctor
+
+> Notes: patients are matched on Omang, on surname + date of birth, or on phone. An Omang can belong to only one patient per lab, so a duplicate returns 409 and the existing record is offered instead. Patient numbers are `<LAB>-PNNNNNN`. Sample IDs are `<LAB>-YYMMDD-NNNN`, printed as Code 128 on 50 × 25 mm labels. Every test still waiting for a sample must go into exactly one sample. A rejection moves the request to REJECTED and emails the doctor. Only the rejected tests are collected again, and the new sample records which sample it `replaces`. Requests can be cancelled up to collection (and after a rejection); the doctor is told the reason. The repeat warning window is set in Settings (`repeatTestWarningDays`, default 30).
 
 ## Phase 5 – Processing
 

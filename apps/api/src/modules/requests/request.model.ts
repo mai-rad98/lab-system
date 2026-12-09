@@ -4,7 +4,7 @@ import { tenantField, tenantPlugin } from '../../db/plugins/tenant';
 
 /**
  * A test request (order) sent by a doctor to a lab. Patient, medical aid and test details are
- * stored as submitted; Phase 4 links the request to a lab Patient record during capture.
+ * stored as submitted and corrected during capture, when the request is linked to a Patient.
  */
 const requestSchema = new Schema(
   {
@@ -26,6 +26,11 @@ const requestSchema = new Schema(
       email: String,
       address: String,
     },
+    /** The lab's patient record, linked during capture. */
+    patientId: { type: Schema.Types.ObjectId, ref: 'Patient', index: true },
+    capturedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    capturedAt: Date,
+    cancelReason: String,
     /** Free-text name entered with a scan, before the form is captured. */
     patientNameHint: String,
     billing: {
@@ -66,6 +71,7 @@ const requestSchema = new Schema(
 requestSchema.plugin(tenantPlugin);
 requestSchema.index({ labId: 1, requestNo: 1 }, { unique: true });
 requestSchema.index({ labId: 1, createdAt: -1 });
+requestSchema.index({ labId: 1, patientId: 1, requestDate: -1 });
 
 export type TestRequest = InferSchemaType<typeof requestSchema>;
 export type TestRequestDoc = HydratedDocument<TestRequest>;

@@ -1,39 +1,84 @@
-import { Alert, Anchor, Grid, Group, Paper, Skeleton, Stack, Text, Title } from '@mantine/core';
-import { IconArrowLeft } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
+import {
+  Alert,
+  Anchor,
+  Button,
+  Grid,
+  Group,
+  Paper,
+  Skeleton,
+  Stack,
+  Text,
+  Title,
+} from '@mantine/core';
+import { IconArrowLeft, IconForms, IconUser } from '@tabler/icons-react';
+import type { RequestStatus } from '@lab/shared';
 import dayjs from 'dayjs';
 import { Link, useParams } from 'react-router';
-import { api } from '../../api/client';
-import type { FileMeta, RequestRow } from '../../api/requests';
+import { useLabCatalogue, useLabRequest, type LabRequestDetail } from '../../api/requests';
 import { FileViewer } from '../../components/FileViewer';
 import { applyApiError } from '../../components/formError';
+import { CancelRequestButton } from '../../components/intake/CancelRequestButton';
+import { CollectionPanel, labelContext } from '../../components/intake/CollectionPanel';
+import { ReceptionPanel } from '../../components/intake/ReceptionPanel';
+import { SamplesCard } from '../../components/intake/SamplesCard';
 import { RequestSummary, StatusTimeline } from '../../components/RequestSummary';
 import { StatusBadge, UrgencyBadge } from '../../components/StatusBadge';
 
-interface Detail {
-  request: RequestRow;
-  file: FileMeta | null;
-  doctor: {
-    name: string;
-    email: string;
-    phone: string;
-    clinic: string;
-    practiceName: string;
-    hpcbNumber?: string;
-    practiceNumbers: { medicalAidCode: string; number: string }[];
-  } | null;
+const CANCELLABLE: RequestStatus[] = ['SUBMITTED', 'PENDING_CAPTURE', 'CAPTURED', 'REJECTED'];
+
+/** The next step for this request, shown above the details. */
+function NextStep({ detail }: { detail: LabRequestDetail }) {
+  const r = detail.request;
+  const { data: catalogue } = useLabCatalogue();
+  switch (r.status) {
+    case 'SUBMITTED':
+    case 'PENDING_CAPTURE':
+      return (
+        <Alert
+          color={r.status === 'PENDING_CAPTURE' ? 'orange' : 'blue'}
+          icon={<IconForms size={18} />}
+        >
+          <Group justify="space-between">
+            <Text size="sm">
+              {r.status === 'PENDING_CAPTURE'
+                ? 'Type in the scanned form and link the patient.'
+                : 'Check the electronic request and link the patient.'}
+            </Text>
+            <Button component={Link} to={`/lab/requests/${r._id}/capture`} color="teal" size="sm">
+              {r.status === 'PENDING_CAPTURE' ? 'Capture form' : 'Review and capture'}
+            </Button>
+          </Group>
+        </Alert>
+      );
+    case 'CAPTURED':
+    case 'REJECTED':
+      return catalogue ? (
+        <CollectionPanel key={detail.samples.length} detail={detail} catalogue={catalogue} />
+      ) : (
+        <Skeleton h={200} />
+      );
+    case 'COLLECTED':
+      return <ReceptionPanel key={detail.samples.length} detail={detail} />;
+    case 'RECEIVED':
+      return (
+        <Alert color="teal">
+          All samples accepted. The request is ready for processing in the departments.
+        </Alert>
+      );
+    case 'CANCELLED':
+      return <Alert color="gray">Cancelled: {r.cancelReason}</Alert>;
+    default:
+      return null;
+  }
 }
 
 export function RequestDetailPage() {
   const { id } = useParams();
-  const { data, error } = useQuery({
-    queryKey: ['requests', 'detail', id],
-    queryFn: () => api<Detail>(`/requests/${id}`),
-  });
+  const { data, error } = useLabRequest(id);
 
   if (error) return <Alert color="red">{applyApiError(error)}</Alert>;
   if (!data) return <Skeleton h={400} />;
-  const { request: r, file, doctor } = data;
+  const { request: r, file, doctor, patient, samples } = data;
 
   return (
     <Stack>
@@ -48,35 +93,50 @@ export function RequestDetailPage() {
           <StatusBadge status={r.status} size="md" />
           <UrgencyBadge urgency={r.urgency} />
         </Group>
-        <Text c="dimmed" size="sm">
-          {r.source === 'scanned' ? 'Scanned paper form' : 'Electronic request'} · received{' '}
-          {dayjs(r.createdAt).format('D MMM YYYY HH:mm')}
-        </Text>
+        <Group gap="sm">
+          <Text c="dimmed" size="sm">
+            {r.source === 'scanned' ? 'Scanned paper form' : 'Electronic request'} · received{' '}
+            {dayjs(r.createdAt).format('D MMM YYYY HH:mm')}
+          </Text>
+          {CANCELLABLE.includes(r.status) && (
+            <CancelRequestButton requestId={r._id} requestNo={r.requestNo} />
+          )}
+        </Group>
       </Group>
-      {r.status === 'PENDING_CAPTURE' && (
-        <Alert color="orange">
-          This form needs to be captured. The capture screen arrives in Phase 4; for now, review the
-          scan below.
-        </Alert>
-      )}
-      {r.status === 'SUBMITTED' && (
-        <Alert color="blue">
-          Electronic request ready for review. Patient capture and sample collection arrive in Phase
-          4.
-        </Alert>
-      )}
+
+      <NextStep detail={data} />
 
       <Grid>
-        <Grid.Col span={{ base: 12, lg: file ? 6 : 8 }}>
-          <RequestSummary r={r} />
-        </Grid.Col>
-        {file && (
-          <Grid.Col span={{ base: 12, lg: 6 }}>
-            <FileViewer fileId={file._id} mimeType={file.mimeType} name={file.originalName} />
-          </Grid.Col>
-        )}
-        <Grid.Col span={{ base: 12, lg: file ? 12 : 4 }}>
+        <Grid.Col span={{ base: 12, lg: 8 }}>
           <Stack>
+            <RequestSummary r={r} />
+            <SamplesCard samples={samples} labels={labelContext(data)} />
+            {file && (
+              <FileViewer
+                fileId={file._id}
+                mimeType={file.mimeType}
+                name={file.originalName}
+                height={560}
+              />
+            )}
+          </Stack>
+        </Grid.Col>
+        <Grid.Col span={{ base: 12, lg: 4 }}>
+          <Stack>
+            {patient && (
+              <Paper withBorder p="md" radius="md">
+                <Group gap="xs" mb={4}>
+                  <IconUser size={16} />
+                  <Title order={5}>Patient record</Title>
+                </Group>
+                <Anchor component={Link} to={`/lab/patients/${patient._id}`} fw={500}>
+                  {patient.firstName} {patient.lastName}
+                </Anchor>
+                <Text size="xs" c="dimmed">
+                  {patient.patientNo}
+                </Text>
+              </Paper>
+            )}
             {doctor && (
               <Paper withBorder p="md" radius="md">
                 <Title order={5} mb="xs">

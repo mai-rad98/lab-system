@@ -28,6 +28,7 @@ export interface Catalogue {
     code: string;
     departmentId: string;
     sampleType: string;
+    minVolumeMl?: number;
     container?: string;
     turnaroundHours: number;
     description?: string;
