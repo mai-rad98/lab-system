@@ -1,8 +1,15 @@
 import { Router } from 'express';
-import { createLabSchema, pagination, type CreateLabInput } from '@lab/shared';
+import {
+  createLabSchema,
+  labProfileSchema,
+  pagination,
+  type CreateLabInput,
+  type LabProfileInput,
+} from '@lab/shared';
 import { authenticate, requireRole } from '../../middleware/auth';
 import { validateBody } from '../../middleware/validate';
-import { conflict, forbidden, notFound } from '../../lib/errors';
+import { conflict, notFound } from '../../lib/errors';
+import { labIdOf } from '../../lib/http';
 import { audit } from '../audit/audit.service';
 import { UserModel } from '../users/user.model';
 import { inviteUser } from '../users/users.service';
@@ -68,8 +75,24 @@ labsRouter.get('/', requireRole('SUPER_ADMIN'), async (req, res) => {
 
 /** Lab staff: their own lab profile. */
 labsRouter.get('/current', requireRole('LAB_ADMIN', 'SCIENTIST'), async (req, res) => {
-  if (!req.user!.labId) throw forbidden();
-  const lab = await LabModel.findById(req.user!.labId).lean();
+  const lab = await LabModel.findById(labIdOf(req)).lean();
   if (!lab) throw notFound('Lab not found');
   res.json({ lab });
 });
+
+/** Lab admin: update profile, banking details, practice numbers and settings. Code is fixed. */
+labsRouter.put(
+  '/current',
+  requireRole('LAB_ADMIN'),
+  validateBody(labProfileSchema),
+  async (req, res) => {
+    const input = req.body as LabProfileInput;
+    const lab = await LabModel.findById(labIdOf(req));
+    if (!lab) throw notFound('Lab not found');
+    const before = lab.toObject();
+    lab.set(input);
+    await lab.save();
+    await audit({ action: 'lab.updated', entity: 'Lab', entityId: lab._id, before, after: lab });
+    res.json({ lab });
+  },
+);

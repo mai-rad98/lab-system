@@ -40,7 +40,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: 'Samples', path: '/lab/samples', icon: IconTestPipe, phase: 4 },
     { label: 'Invoices & claims', path: '/lab/invoices', icon: IconFileInvoice, phase: 7 },
     { label: 'Doctors', path: '/lab/doctors', icon: IconStethoscope, phase: 3 },
-    { label: 'Settings', path: '/lab/settings', icon: IconSettings, phase: 2 },
+    { label: 'Settings', path: '/lab/settings', icon: IconSettings },
     { label: 'Audit log', path: '/lab/audit', icon: IconHistory },
   ],
   SCIENTIST: [
